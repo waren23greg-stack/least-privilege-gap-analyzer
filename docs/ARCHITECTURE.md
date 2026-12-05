@@ -134,6 +134,13 @@ Every action stores its own rollback statement. Proof (07): replaying the log ag
 - `powerbi/privilege_gap_dashboard.pbix` loads the same CSVs: two relationships, ten measures, four pages. Build notes are in [POWERBI.md](POWERBI.md).
 - CSV is the interface between the database and the BI tools, so neither needs a database connection and the results can be read on GitHub.
 
+## Quality checks (11, run_all.sh)
+
+- `scripts/run_all.sh` drops and recreates the lab database, then runs every script in dependency order: the `before` snapshots, the plan, the plan applied, the `after` snapshots, the comparison, forensics, the log seal, the exports, the rollback and the `restored` snapshot.
+- `sql/11_checks.sql` asserts 19 known results: the planted flags, the stale privileges, privileges and risk points before and after, the plan size, no recent use denied, an exact rollback, and an intact log seal. It prints PASS or FAIL per check and exits with an error if any fails.
+- Every query that feeds an export has a fixed sort order (`COLLATE "C"` where text order matters). Two consecutive full rebuilds give byte-identical output.
+- The checks assert results, not file contents, so they do not depend on the locale of the machine that runs them.
+
 ## Tooling
 
 - PostgreSQL and psql: all logic
