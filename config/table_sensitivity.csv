@@ -1,0 +1,6 @@
+table_name,sensitivity,sensitive_columns
+salaries,5,monthly_salary
+payments,5,card_number
+employees,4,national_id
+customers,4,national_id
+orders,2,
