@@ -39,11 +39,11 @@ Working rules: one file per commit, review the diff before every push, lab datab
 
 **Done when:** editing or deleting one log row is detected by the verification query.
 
-## Phase 5: Reporting
+## Phase 5: Reporting (done)
 
-- [ ] `exports/` via `\copy` to CSV
-- [ ] Excel workbook: pivots, conditional formatting, top-risk table
-- [ ] Power BI pages: executive summary, role analysis, account drill-down, forensics timeline
+- [x] `sql/10_export_reports.sql`: report views and 8 CSV exports in `exports/reports/`
+- [x] Excel workbook (`scripts/build_workbook.py`): formula-driven summary, conditional formatting, charts and a reconciliation sheet
+- [x] Power BI dashboard with four pages: Overview, Accounts, Roles and plan, Forensics (`powerbi/`, notes in `docs/POWERBI.md`)
 
 **Done when:** the dashboard refreshes from the exports with no manual edits.
 
