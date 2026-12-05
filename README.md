@@ -1,5 +1,7 @@
 # Least-Privilege Gap Analyzer
 
+[![pipeline](https://github.com/waren23greg-stack/least-privilege-gap-analyzer/actions/workflows/pipeline.yml/badge.svg)](https://github.com/waren23greg-stack/least-privilege-gap-analyzer/actions/workflows/pipeline.yml)
+
 Detects **privilege creep** in PostgreSQL by comparing what accounts are *granted* with what they *actually use*, scores the risk, generates `REVOKE` scripts with rollback, and keeps forensic evidence of who touched what and when.
 
 Built with PostgreSQL (SQL / psql), Excel and Power BI. Runs against a lab database with fake data only.
@@ -165,3 +167,4 @@ psql -U postgres -d privilege_audit -f sql/07_verify_after.sql
 | `powerbi/privilege_gap_dashboard.pbix` | Four-page dashboard on the same CSVs | Done |
 | `11_checks.sql` | 19 regression checks on the known results of the lab | Done |
 | `scripts/run_all.sh` | One-command rebuild of the lab, plan, exports and checks | Done |
+| `.github/workflows/pipeline.yml` | Rebuilds the lab and runs the checks on every push | Done |
