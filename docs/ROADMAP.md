@@ -47,11 +47,11 @@ Working rules: one file per commit, review the diff before every push, lab datab
 
 **Done when:** the dashboard refreshes from the exports with no manual edits.
 
-## Phase 6: Engineering quality
+## Phase 6: Engineering quality (done)
 
 - [x] `scripts/run_all.sh`: one command rebuilds everything
 - [x] `sql/11_checks.sql`: 19 checks that the planted gaps and headline results come out as expected, failing loudly if not
-- [ ] GitHub Actions: Postgres service container runs the pipeline and the checks on every push
+- [x] GitHub Actions: Postgres service container runs the pipeline and the checks on every push
 - [x] Reproducible: two full rebuilds produce byte-identical exports (fixed sort order in every export query)
 
 **Done when:** a clean clone builds and passes checks with one command, locally and in CI.
