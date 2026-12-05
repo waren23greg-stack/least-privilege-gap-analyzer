@@ -61,7 +61,8 @@ LEFT JOIN audit.privilege_risk r
 WHERE p.snapshot = :'snapshot'
   AND 'direct' = ANY (p.granted_via)
   AND p.status <> 'active'
-  AND p.privilege IN ('SELECT','INSERT','UPDATE','DELETE');
+  AND p.privilege IN ('SELECT','INSERT','UPDATE','DELETE')
+ORDER BY p.account COLLATE "C", p.table_name COLLATE "C", p.privilege COLLATE "C";
 
 -- Rules 2 and 3: role privileges, judged across all members of the role
 CREATE TEMP TABLE _role_priv ON COMMIT DROP AS
@@ -89,7 +90,8 @@ SELECT :'snapshot'::text, 'ROLE_GRANT', 'AUTO', role_name, table_name, privilege
        format('REVOKE %s ON company.%I FROM %I;', privilege, table_name, role_name),
        format('GRANT %s ON company.%I TO %I;',    privilege, table_name, role_name)
 FROM _role_priv
-WHERE used_by = 0;
+WHERE used_by = 0
+ORDER BY role_name COLLATE "C", table_name COLLATE "C", privilege COLLATE "C";
 
 INSERT INTO audit.revoke_plan
   (snapshot, category, decision, target, table_name, privilege, reason, risk_points,
@@ -99,7 +101,8 @@ SELECT :'snapshot'::text, 'ROLE_GRANT', 'REVIEW', role_name, table_name, privile
          || ' members; cannot be revoked for the others without splitting the role',
        risk_points, NULL::text, NULL::text
 FROM _role_priv
-WHERE used_by > 0 AND used_by < members;
+WHERE used_by > 0 AND used_by < members
+ORDER BY role_name COLLATE "C", table_name COLLATE "C", privilege COLLATE "C";
 
 -- Rule 4: leavers lose their login and their role memberships
 INSERT INTO audit.revoke_plan
@@ -110,7 +113,8 @@ SELECT :'snapshot'::text, 'LOGIN', 'AUTO', f.account, NULL::text, NULL::text,
        format('ALTER ROLE %I NOLOGIN;', f.account),
        format('ALTER ROLE %I LOGIN;',   f.account)
 FROM audit.account_flags f
-WHERE f.snapshot = :'snapshot' AND f.flag = 'LEAVER_ACTIVE';
+WHERE f.snapshot = :'snapshot' AND f.flag = 'LEAVER_ACTIVE'
+ORDER BY f.account COLLATE "C";
 
 INSERT INTO audit.revoke_plan
   (snapshot, category, decision, target, table_name, privilege, reason, risk_points,
@@ -122,7 +126,8 @@ SELECT :'snapshot'::text, 'MEMBERSHIP', 'AUTO', a.account, NULL::text, NULL::tex
 FROM audit.account_flags f
 JOIN audit.accounts a ON a.snapshot = f.snapshot AND a.account = f.account
 CROSS JOIN LATERAL unnest(a.member_of) AS r(role_name)
-WHERE f.snapshot = :'snapshot' AND f.flag = 'LEAVER_ACTIVE';
+WHERE f.snapshot = :'snapshot' AND f.flag = 'LEAVER_ACTIVE'
+ORDER BY a.account COLLATE "C", r.role_name COLLATE "C";
 
 -- Rule 5: movers still in a role of their old department
 INSERT INTO audit.revoke_plan
@@ -162,7 +167,8 @@ SELECT :'snapshot'::text, 'MEMBERSHIP',
        0,
        format('REVOKE %I FROM %I;', role_name, account),
        format('GRANT %I TO %I;',    role_name, account)
-FROM checked;
+FROM checked
+ORDER BY account COLLATE "C", role_name COLLATE "C";
 
 -- Rule 6: attribute and account problems that need a human decision
 INSERT INTO audit.revoke_plan
@@ -182,7 +188,8 @@ JOIN (VALUES
   ('SHARED_ACCOUNT', 'MANUAL',    'Shared login; replace with named accounts',
                      NULL,                          NULL)
 ) AS m(flag, category, why, revoke_fmt, rollback_fmt) ON m.flag = f.flag
-WHERE f.snapshot = :'snapshot';
+WHERE f.snapshot = :'snapshot'
+ORDER BY f.flag COLLATE "C", f.account COLLATE "C";
 
 COMMIT;
 
