@@ -64,3 +64,14 @@ Working rules: one file per commit, review the diff before every push, lab datab
 - Off-hours and volume anomaly detection
 - Grant drift between two snapshots
 - Real log ingestion from `pgaudit` into `audit.usage_log`
+
+## Phase 8: Point it at a real database
+
+- [ ] 8a: no lab constants in the code
+  - [x] sensitivity and department-role map come from `config/*.csv`
+  - [ ] the schema to analyse is a setting
+  - [ ] the HR roster is loaded from a CSV
+  - [ ] grants are read from `pg_catalog`, nested roles are resolved, grants-only mode works without a log
+- [ ] 8b: pgAudit log ingestion into `audit.usage_log`
+- [ ] 8c: run book and safety checklist (analysis on a schema-only copy, REVOKE scripts are only generated)
+- [ ] 8d: prove it on a second database
