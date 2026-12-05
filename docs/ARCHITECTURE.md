@@ -147,4 +147,4 @@ Every action stores its own rollback statement. Proof (07): replaying the log ag
 - Git Bash on Windows: running scripts, version control
 - Excel: pivots and quick analysis on CSV exports
 - Power BI: dashboard on the same exports
-- GitHub Actions (planned): rebuild and check on every push
+- GitHub Actions: rebuilds the lab on a clean PostgreSQL 18 container and runs the checks on every push
