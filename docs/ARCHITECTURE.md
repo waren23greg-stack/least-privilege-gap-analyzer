@@ -58,6 +58,7 @@ flowchart LR
 | Proof | `07` | comparison queries; needs the `after` and `restored` snapshots |
 | Forensics | `08` | views `audit.forensic_events`, `forensic_ip_usage`, `forensic_accounts`; case file CSV |
 | Integrity | `09` | `audit.log_seal`, `audit.log_anchor`; views `log_row_digest`, `log_current_head`, `log_verification` |
+| Reporting | `10` | views `audit.report_*` and 8 CSVs in `exports/reports/` |
 
 ## Data contracts
 
@@ -125,6 +126,13 @@ Every action stores its own rollback statement. Proof (07): replaying the log ag
 - Trust model: sealing trusts the log as it is at that moment. The head hash must be copied outside the database, because someone who rewrites the log, the seal and the anchor together can only be caught by that outside copy.
 - Tamper test: one reassigned event, one deleted event and one planted event were each pinpointed and the head hash changed. The test runs in a transaction that is rolled back.
 - Reloading the log with `03` drops these views (`CASCADE`), so `08` and `09` are run again afterwards.
+
+## Reporting (10, build_workbook.py, Power BI)
+
+- `10` creates flat `audit.report_*` views and writes 8 CSVs to `exports/reports/`: `summary`, `account_risk`, `privilege_usage`, `role_risk`, `flags`, `revoke_plan`, `events`, `forensic_accounts`.
+- `scripts/build_workbook.py` builds `excel/privilege_gap_report.xlsx` from those CSVs. The data sheets hold the rows; Summary and Checks are formulas, and Checks reconciles them with `summary.csv`, which SQL computed.
+- `powerbi/privilege_gap_dashboard.pbix` loads the same CSVs: two relationships, ten measures, four pages. Build notes are in [POWERBI.md](POWERBI.md).
+- CSV is the interface between the database and the BI tools, so neither needs a database connection and the results can be read on GitHub.
 
 ## Tooling
 
