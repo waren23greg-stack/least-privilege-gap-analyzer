@@ -32,6 +32,7 @@ psql -q -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS $DB"
 psql -q -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE $DB"
 mkdir -p exports/reports
 
+run 00_load_config.sql
 run 01_setup_messy_db.sql
 run 02_collect_granted.sql -v snapshot=before
 run 03_load_usage_log.sql
