@@ -49,10 +49,10 @@ Working rules: one file per commit, review the diff before every push, lab datab
 
 ## Phase 6: Engineering quality
 
-- [ ] `scripts/run_all.sh`: one command rebuilds everything
-- [ ] Regression checks in SQL: assert each planted gap is detected, fail loudly if not
+- [x] `scripts/run_all.sh`: one command rebuilds everything
+- [x] `sql/11_checks.sql`: 19 checks that the planted gaps and headline results come out as expected, failing loudly if not
 - [ ] GitHub Actions: Postgres service container runs the pipeline and the checks on every push
-- [ ] Idempotency: running any script twice gives the same result
+- [x] Reproducible: two full rebuilds produce byte-identical exports (fixed sort order in every export query)
 
 **Done when:** a clean clone builds and passes checks with one command, locally and in CI.
 
