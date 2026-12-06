@@ -69,7 +69,7 @@ Working rules: one file per commit, review the diff before every push, lab datab
 
 - [ ] 8a: no lab constants in the code
   - [x] sensitivity and department-role map come from `config/*.csv`
-  - [ ] the schema to analyse is a setting
+  - [x] the schema to analyse is a setting (config/settings.csv)
   - [ ] the HR roster is loaded from a CSV
   - [ ] grants are read from `pg_catalog`, nested roles are resolved, grants-only mode works without a log
 - [ ] 8b: pgAudit log ingestion into `audit.usage_log`
