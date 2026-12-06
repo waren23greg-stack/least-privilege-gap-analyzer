@@ -24,6 +24,10 @@
   \set snapshot before
 \endif
 
+-- The schema to analyse comes from config/settings.csv (loaded by sql/00_load_config.sql)
+SELECT value AS target_schema FROM audit.setting WHERE key = 'target_schema'
+\gset
+
 BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS audit;
@@ -52,8 +56,8 @@ SELECT :'snapshot'::text, 'DIRECT_GRANT', 'AUTO', p.account, p.table_name, p.pri
        CASE p.status WHEN 'never_used' THEN 'Direct grant, never used in the log window'
                      ELSE 'Direct grant, last used ' || p.days_since_use || ' days ago' END,
        COALESCE(r.risk_points, 0),
-       format('REVOKE %s ON company.%I FROM %I;', p.privilege, p.table_name, p.account),
-       format('GRANT %s ON company.%I TO %I;',    p.privilege, p.table_name, p.account)
+       format('REVOKE %s ON %I.%I FROM %I;', p.privilege, :'target_schema', p.table_name, p.account),
+       format('GRANT %s ON %I.%I TO %I;', p.privilege, :'target_schema', p.table_name, p.account)
 FROM audit.privilege_usage p
 LEFT JOIN audit.privilege_risk r
   ON r.snapshot = p.snapshot AND r.account = p.account
@@ -87,8 +91,8 @@ INSERT INTO audit.revoke_plan
 SELECT :'snapshot'::text, 'ROLE_GRANT', 'AUTO', role_name, table_name, privilege,
        'No member of the role uses it (' || members || ' members)',
        risk_points,
-       format('REVOKE %s ON company.%I FROM %I;', privilege, table_name, role_name),
-       format('GRANT %s ON company.%I TO %I;',    privilege, table_name, role_name)
+       format('REVOKE %s ON %I.%I FROM %I;', privilege, :'target_schema', table_name, role_name),
+       format('GRANT %s ON %I.%I TO %I;', privilege, :'target_schema', table_name, role_name)
 FROM _role_priv
 WHERE used_by = 0
 ORDER BY role_name COLLATE "C", table_name COLLATE "C", privilege COLLATE "C";
