@@ -133,17 +133,15 @@ ORDER BY a.account COLLATE "C", r.role_name COLLATE "C";
 INSERT INTO audit.revoke_plan
   (snapshot, category, decision, target, table_name, privilege, reason, risk_points,
    revoke_sql, rollback_sql)
-WITH dept_role (department, role_name) AS (VALUES      -- same mapping as script 04
-  ('Analytics','role_analyst'), ('Sales','role_sales'), ('Finance','role_finance'),
-  ('HR','role_hr'), ('Support','role_support')),
-mismatch AS (
+WITH mismatch AS (
   SELECT a.account, e.department, r.role_name
   FROM audit.account_flags f
   JOIN audit.accounts a ON a.snapshot = f.snapshot AND a.account = f.account
   JOIN company.employees e ON e.username = a.account
   CROSS JOIN LATERAL unnest(a.member_of) AS r(role_name)
   WHERE f.snapshot = :'snapshot' AND f.flag = 'ROLE_MISMATCH'
-    AND NOT EXISTS (SELECT 1 FROM dept_role d
+    AND EXISTS (SELECT 1 FROM audit.department_role d0 WHERE d0.role_name = r.role_name)
+    AND NOT EXISTS (SELECT 1 FROM audit.department_role d
                     WHERE d.department = e.department AND d.role_name = r.role_name)
 ),
 checked AS (   -- active privileges that exist only through the old role would be lost
