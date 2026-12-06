@@ -59,7 +59,7 @@ INSERT INTO _checks (name, expected, actual) VALUES
   ('recent events by current staff denied by the after grants', '0',
    (SELECT count(*)::text
     FROM audit.usage_log u
-    LEFT JOIN company.employees e ON e.username = u.account
+    LEFT JOIN audit.hr_roster e ON e.username = u.account
     CROSS JOIN audit.analysis_config c
     WHERE COALESCE(e.status, '') <> 'terminated'
       AND u.event_time::date > c.as_of - c.stale_days
@@ -101,7 +101,20 @@ INSERT INTO _checks (name, expected, actual) VALUES
   ('log rows sealed', '2615',
    (SELECT count(*)::text FROM audit.log_seal)),
   ('log rows that do not match the seal', '0',
-   (SELECT count(*)::text FROM audit.log_verification WHERE status <> 'OK'));
+   (SELECT count(*)::text FROM audit.log_verification WHERE status <> 'OK')),
+
+  -- the HR roster file matches the lab's own employees table
+  ('HR roster rows', '19',
+   (SELECT count(*)::text FROM audit.hr_roster)),
+  ('HR roster differences vs the lab employees table', '0',
+   (SELECT count(*)::text FROM (
+      (SELECT username, department, status, termination_date FROM audit.hr_roster
+       EXCEPT
+       SELECT username, department, status, termination_date FROM company.employees)
+      UNION ALL
+      (SELECT username, department, status, termination_date FROM company.employees
+       EXCEPT
+       SELECT username, department, status, termination_date FROM audit.hr_roster)) d));
 
 \echo
 \echo == Regression checks ==
