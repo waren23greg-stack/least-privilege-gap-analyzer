@@ -98,7 +98,7 @@ WITH base AS (
          count(r.privilege) FILTER (WHERE r.status <> 'active')  AS privileges_unused,
          COALESCE(sum(r.risk_points), 0)                         AS risk_points
   FROM audit.accounts a
-  LEFT JOIN company.employees e ON e.username = a.account
+  LEFT JOIN audit.hr_roster e ON e.username = a.account
   LEFT JOIN audit.privilege_risk r ON r.snapshot = a.snapshot AND r.account = a.account
   WHERE a.snapshot = :'snapshot'
   GROUP BY a.account, e.department
