@@ -141,7 +141,7 @@ WITH mismatch AS (
   SELECT a.account, e.department, r.role_name
   FROM audit.account_flags f
   JOIN audit.accounts a ON a.snapshot = f.snapshot AND a.account = f.account
-  JOIN company.employees e ON e.username = a.account
+  JOIN audit.hr_roster e ON e.username = a.account
   CROSS JOIN LATERAL unnest(a.member_of) AS r(role_name)
   WHERE f.snapshot = :'snapshot' AND f.flag = 'ROLE_MISMATCH'
     AND EXISTS (SELECT 1 FROM audit.department_role d0 WHERE d0.role_name = r.role_name)
