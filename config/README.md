@@ -4,3 +4,4 @@ Settings the analysis needs that cannot be read from the database. Edit these fi
 
 - `table_sensitivity.csv`: one row per table. `sensitivity` is 1 (low) to 5 (critical). `sensitive_columns` is a note for humans and may be empty. Tables that are not listed here are not scored, so list every table you want analysed.
 - `department_roles.csv`: which database role belongs to which HR department. An account that is a member of a role that does not match its department is flagged as a mover.
+- `settings.csv`: `target_schema` is the schema whose table privileges are analysed (one schema at a time; table names must be unique within it). The generated REVOKE and GRANT statements use the same schema.
