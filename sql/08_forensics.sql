@@ -28,7 +28,7 @@ SELECT u.log_id, u.event_time, u.account, u.client_ip, u.table_name, u.action,
                  AND u.event_time::date > e.termination_date THEN 'after termination'
             ELSE 'normal' END AS context
 FROM audit.usage_log u
-LEFT JOIN company.employees e ON e.username = u.account
+LEFT JOIN audit.hr_roster e ON e.username = u.account
 LEFT JOIN audit.table_sensitivity s ON s.table_name = u.table_name;
 
 CREATE OR REPLACE VIEW audit.forensic_ip_usage AS
