@@ -179,7 +179,7 @@ SELECT u.account, e.termination_date,
        count(*) AS events_after_termination,
        max(u.event_time)::date AS last_event
 FROM audit.usage_log u
-JOIN company.employees e ON e.username = u.account
+JOIN audit.hr_roster e ON e.username = u.account
 WHERE e.status = 'terminated' AND u.event_time::date > e.termination_date
 GROUP BY u.account, e.termination_date;
 
