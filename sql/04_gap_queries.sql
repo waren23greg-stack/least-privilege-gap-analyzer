@@ -20,12 +20,8 @@ BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS audit;
 
--- Sensitivity of each table, 1 (low) to 5 (critical). Edit to match your own data.
-CREATE TABLE IF NOT EXISTS audit.table_sensitivity (
-  table_name         text    PRIMARY KEY,
-  sensitivity        integer NOT NULL CHECK (sensitivity BETWEEN 1 AND 5),
-  sensitive_columns  text
-);
+-- Table sensitivity and the department-role map come from config/*.csv (loaded by
+-- sql/00_load_config.sql, which must be run first).
 
 CREATE TABLE IF NOT EXISTS audit.privilege_usage (
   snapshot        text    NOT NULL,
@@ -47,14 +43,6 @@ CREATE TABLE IF NOT EXISTS audit.account_flags (
   evidence  text NOT NULL,
   PRIMARY KEY (snapshot, account, flag)
 );
-
-DELETE FROM audit.table_sensitivity;
-INSERT INTO audit.table_sensitivity (table_name, sensitivity, sensitive_columns) VALUES
-  ('salaries',  5, 'monthly_salary'),
-  ('payments',  5, 'card_number'),
-  ('employees', 4, 'national_id'),
-  ('customers', 4, 'national_id'),
-  ('orders',    2, NULL);
 
 -- Granted vs used, one row per effective privilege
 DELETE FROM audit.privilege_usage WHERE snapshot = :'snapshot';
@@ -141,10 +129,10 @@ SELECT :'snapshot'::text, a.account, 'ROLE_MISMATCH'::text,
 FROM _acct a
 CROSS JOIN LATERAL unnest(a.member_of) AS r(role_name)
 WHERE a.department IS NOT NULL
+  AND EXISTS (SELECT 1 FROM audit.department_role d0 WHERE d0.role_name = r.role_name)
   AND NOT EXISTS (
     SELECT 1
-    FROM (VALUES ('Analytics','role_analyst'), ('Sales','role_sales'), ('Finance','role_finance'),
-                 ('HR','role_hr'), ('Support','role_support')) AS d(department, role_name)
+    FROM audit.department_role d
     WHERE d.department = a.department AND d.role_name = r.role_name)
 GROUP BY a.account, a.department;
 
