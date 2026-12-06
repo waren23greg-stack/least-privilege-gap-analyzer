@@ -1,6 +1,6 @@
 -- 02_collect_granted.sql
 -- Snapshots what each login account is GRANTED: attributes, role memberships and
--- table privileges (direct and inherited through roles) on the company schema.
+-- table privileges (direct and inherited through roles) on the schema named in config/settings.csv.
 -- Each run is stored under a snapshot label, so the same script measures 'before'
 -- and 'after' remediation. Re-running a label replaces that label's rows.
 -- Assumes roles are not nested (true for this lab).
@@ -11,6 +11,10 @@
 \else
   \set snapshot before
 \endif
+
+-- The schema to analyse comes from config/settings.csv (loaded by sql/00_load_config.sql)
+SELECT value AS target_schema FROM audit.setting WHERE key = 'target_schema'
+\gset
 
 BEGIN;
 
@@ -57,14 +61,14 @@ INSERT INTO audit.granted_privileges (snapshot, account, table_name, privilege, 
 SELECT :'snapshot'::text, a.account, p.table_name::text, p.privilege_type::text, 'direct'::text
 FROM audit.accounts a
 JOIN information_schema.table_privileges p
-  ON p.grantee::text = a.account AND p.table_schema = 'company'
+  ON p.grantee::text = a.account AND p.table_schema = :'target_schema'
 WHERE a.snapshot = :'snapshot'
 UNION
 SELECT :'snapshot'::text, a.account, p.table_name::text, p.privilege_type::text, 'role:' || r.role_name
 FROM audit.accounts a
 CROSS JOIN LATERAL unnest(a.member_of) AS r(role_name)
 JOIN information_schema.table_privileges p
-  ON p.grantee::text = r.role_name AND p.table_schema = 'company'
+  ON p.grantee::text = r.role_name AND p.table_schema = :'target_schema'
 WHERE a.snapshot = :'snapshot';
 
 COMMIT;
