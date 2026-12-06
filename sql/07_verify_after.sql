@@ -62,7 +62,7 @@ LEFT JOIN (SELECT DISTINCT account, table_name, privilege
            FROM audit.granted_privileges
            WHERE snapshot = 'after') g
   ON g.account = u.account AND g.table_name = u.table_name AND g.privilege = u.action
-LEFT JOIN company.employees e ON e.username = u.account;
+LEFT JOIN audit.hr_roster e ON e.username = u.account;
 
 \echo == 5a. Accounts with denied events when the log is replayed against the after grants ==
 SELECT r.account,
