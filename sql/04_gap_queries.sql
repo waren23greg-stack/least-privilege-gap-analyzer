@@ -58,7 +58,7 @@ legit AS (   -- events after an employee's termination date are excluded
   SELECT u.account, u.table_name, u.action AS privilege,
          count(*) AS uses, max(u.event_time)::date AS last_used
   FROM audit.usage_log u
-  LEFT JOIN company.employees e ON e.username = u.account
+  LEFT JOIN audit.hr_roster e ON e.username = u.account
   WHERE e.termination_date IS NULL OR u.event_time::date <= e.termination_date
   GROUP BY u.account, u.table_name, u.action
 )
@@ -81,7 +81,7 @@ CREATE TEMP TABLE _acct ON COMMIT DROP AS
 SELECT a.account, a.can_login, a.is_superuser, a.can_createrole, a.member_of,
        e.department, e.status AS emp_status, e.termination_date
 FROM audit.accounts a
-LEFT JOIN company.employees e ON e.username = a.account
+LEFT JOIN audit.hr_roster e ON e.username = a.account
 WHERE a.snapshot = :'snapshot';
 
 INSERT INTO audit.account_flags (snapshot, account, flag, evidence)
