@@ -71,7 +71,8 @@ Working rules: one file per commit, review the diff before every push, lab datab
   - [x] sensitivity and department-role map come from `config/*.csv`
   - [x] the schema to analyse is a setting (config/settings.csv)
   - [x] the HR roster is loaded from a CSV (config/hr_roster.csv)
-  - [ ] grants are read from `pg_catalog`, nested roles are resolved, grants-only mode works without a log
+  - [x] grants are read from `pg_catalog` and nested roles are resolved
+  - [ ] grants-only mode works without a usage log
 - [ ] 8b: pgAudit log ingestion into `audit.usage_log`
 - [ ] 8c: run book and safety checklist (analysis on a schema-only copy, REVOKE scripts are only generated)
 - [ ] 8d: prove it on a second database
