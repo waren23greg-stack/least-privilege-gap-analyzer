@@ -82,8 +82,9 @@ JOIN audit.table_sensitivity s ON s.table_name = p.table_name
 JOIN audit.privilege_weights w ON w.privilege  = p.privilege
 CROSS JOIN audit.analysis_config c
 CROSS JOIN LATERAL (
-  SELECT CASE p.status WHEN 'active' THEN 0
-                       WHEN 'stale'  THEN p.days_since_use
+  SELECT CASE p.status WHEN 'active'  THEN 0
+                       WHEN 'unknown' THEN 0
+                       WHEN 'stale'   THEN p.days_since_use
                        ELSE c.window_days END AS days_unused
 ) d
 WHERE p.snapshot = :'snapshot';
@@ -95,7 +96,7 @@ INSERT INTO audit.account_risk
 WITH base AS (
   SELECT a.account, e.department,
          count(r.privilege)                                      AS privileges_granted,
-         count(r.privilege) FILTER (WHERE r.status <> 'active')  AS privileges_unused,
+         count(r.privilege) FILTER (WHERE r.status NOT IN ('active', 'unknown'))  AS privileges_unused,
          COALESCE(sum(r.risk_points), 0)                         AS risk_points
   FROM audit.accounts a
   LEFT JOIN audit.hr_roster e ON e.username = a.account
@@ -167,7 +168,7 @@ ORDER BY risk_points DESC, source;
 
 \echo == 4. Risk by privilege type ==
 SELECT privilege,
-       count(*) FILTER (WHERE status <> 'active') AS unused_privileges,
+       count(*) FILTER (WHERE status NOT IN ('active', 'unknown')) AS unused_privileges,
        sum(risk_points)                            AS risk_points,
        round(100.0 * sum(risk_points) / NULLIF(sum(sum(risk_points)) OVER (), 0), 1) AS share_pct
 FROM audit.privilege_risk
