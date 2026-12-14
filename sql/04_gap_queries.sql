@@ -16,6 +16,11 @@
   \set snapshot before
 \endif
 
+-- Whether a usage log exists comes from config/settings.csv (usage_log = none means grants-only mode)
+SELECT COALESCE(value, 'loaded') AS usage_mode, COALESCE(value, 'loaded') = 'none' AS no_log
+FROM (SELECT (SELECT value FROM audit.setting WHERE key = 'usage_log') AS value) s
+\gset
+
 BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS audit;
@@ -32,9 +37,13 @@ CREATE TABLE IF NOT EXISTS audit.privilege_usage (
   uses            integer NOT NULL,
   last_used       date,
   days_since_use  integer,
-  status          text    NOT NULL CHECK (status IN ('active','stale','never_used')),
+  status          text    NOT NULL CHECK (status IN ('active','stale','never_used','unknown')),
   PRIMARY KEY (snapshot, account, table_name, privilege)
 );
+
+ALTER TABLE audit.privilege_usage DROP CONSTRAINT IF EXISTS privilege_usage_status_check;
+ALTER TABLE audit.privilege_usage ADD CONSTRAINT privilege_usage_status_check
+  CHECK (status IN ('active','stale','never_used','unknown'));
 
 CREATE TABLE IF NOT EXISTS audit.account_flags (
   snapshot  text NOT NULL,
@@ -66,7 +75,8 @@ INSERT INTO audit.privilege_usage
   (snapshot, account, table_name, privilege, granted_via, uses, last_used, days_since_use, status)
 SELECT :'snapshot'::text, g.account, g.table_name, g.privilege, g.granted_via,
        COALESCE(l.uses, 0), l.last_used, c.as_of - l.last_used,
-       CASE WHEN l.last_used IS NULL                  THEN 'never_used'
+       CASE WHEN :'usage_mode' = 'none'                THEN 'unknown'
+            WHEN l.last_used IS NULL                  THEN 'never_used'
             WHEN c.as_of - l.last_used > c.stale_days THEN 'stale'
             ELSE 'active' END
 FROM granted g
@@ -87,10 +97,11 @@ WHERE a.snapshot = :'snapshot';
 INSERT INTO audit.account_flags (snapshot, account, flag, evidence)
 -- Leaver: terminated employee whose login still works
 SELECT :'snapshot'::text, a.account, 'LEAVER_ACTIVE'::text,
-       'Terminated ' || a.termination_date || ', login still enabled; '
-       || (SELECT count(*) FROM audit.usage_log u
-           WHERE u.account = a.account AND u.event_time::date > a.termination_date)
-       || ' events after termination'
+       'Terminated ' || a.termination_date || ', login still enabled'
+       || CASE WHEN :'no_log'::boolean THEN ''
+               ELSE '; ' || (SELECT count(*) FROM audit.usage_log u
+                             WHERE u.account = a.account AND u.event_time::date > a.termination_date)
+                         || ' events after termination' END
 FROM _acct a
 WHERE a.emp_status = 'terminated' AND a.can_login
 UNION ALL
@@ -100,13 +111,14 @@ SELECT :'snapshot'::text, a.account, 'DORMANT'::text,
 FROM _acct a
 CROSS JOIN audit.analysis_config c
 WHERE a.can_login
+  AND NOT :'no_log'::boolean
   AND NOT EXISTS (SELECT 1 FROM audit.usage_log u
                   WHERE u.account = a.account AND u.event_time::date > c.as_of - c.stale_days)
 UNION ALL
 -- Shared account: no HR owner, or used from 3+ different IPs
 SELECT :'snapshot'::text, a.account, 'SHARED_ACCOUNT'::text,
-       CASE WHEN a.department IS NULL THEN 'No HR owner; ' ELSE '' END
-       || COALESCE(n.ips, 0) || ' distinct source IPs'
+       concat_ws('; ', CASE WHEN a.department IS NULL THEN 'No HR owner' END,
+                CASE WHEN NOT :'no_log'::boolean THEN COALESCE(n.ips, 0) || ' distinct source IPs' END)
 FROM _acct a
 LEFT JOIN (SELECT account, count(DISTINCT client_ip) AS ips
            FROM audit.usage_log GROUP BY account) n ON n.account = a.account
@@ -141,6 +153,9 @@ COMMIT;
 -- ===================== Findings =====================
 
 \echo
+\if :no_log
+  \echo == Findings 1 and 2 need a usage log: skipped in grants-only mode ==
+\else
 \echo == 1. Privilege Utilization Rate (:snapshot) ==
 SELECT count(*)                                       AS granted,
        count(*) FILTER (WHERE status = 'active')      AS active,
@@ -161,12 +176,17 @@ WHERE snapshot = :'snapshot'
 GROUP BY privilege
 ORDER BY array_position(ARRAY['SELECT','INSERT','UPDATE','DELETE'], privilege);
 
+\endif
+
 \echo == 3. Account flags (leaver, dormant, shared, superuser, mover) ==
 SELECT account, flag, evidence
 FROM audit.account_flags
 WHERE snapshot = :'snapshot'
 ORDER BY flag, account;
 
+\if :no_log
+  \echo == Findings 4 to 6 need a usage log: skipped in grants-only mode ==
+\else
 \echo == 4. Accounts that hold write privileges but only ever read ==
 SELECT account,
        count(*) FILTER (WHERE privilege <> 'SELECT')                AS write_privileges_granted,
@@ -209,3 +229,5 @@ SELECT role_name,
 FROM role_pairs
 GROUP BY role_name
 ORDER BY utilization_pct, role_name;
+
+\endif
