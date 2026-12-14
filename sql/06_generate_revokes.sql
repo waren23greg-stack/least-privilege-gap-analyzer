@@ -64,7 +64,7 @@ LEFT JOIN audit.privilege_risk r
  AND r.table_name = p.table_name AND r.privilege = p.privilege
 WHERE p.snapshot = :'snapshot'
   AND 'direct' = ANY (p.granted_via)
-  AND p.status <> 'active'
+  AND p.status IN ('stale', 'never_used')
   AND p.privilege IN ('SELECT','INSERT','UPDATE','DELETE')
 ORDER BY p.account COLLATE "C", p.table_name COLLATE "C", p.privilege COLLATE "C";
 
@@ -73,7 +73,7 @@ CREATE TEMP TABLE _role_priv ON COMMIT DROP AS
 SELECT substr(v.via, 6)                            AS role_name,
        p.table_name, p.privilege,
        count(*)                                    AS members,
-       count(*) FILTER (WHERE p.status = 'active') AS used_by,
+       count(*) FILTER (WHERE p.status IN ('active', 'unknown')) AS used_by,
        COALESCE(sum(r.risk_points), 0)::integer    AS risk_points
 FROM audit.privilege_usage p
 CROSS JOIN LATERAL unnest(p.granted_via) AS v(via)
@@ -151,7 +151,7 @@ WITH mismatch AS (
 checked AS (   -- active privileges that exist only through the old role would be lost
   SELECT m.account, m.department, m.role_name,
          count(p.privilege) FILTER (
-           WHERE p.status = 'active'
+           WHERE p.status IN ('active', 'unknown')
              AND cardinality(array_remove(p.granted_via, 'role:' || m.role_name)) = 0) AS would_break
   FROM mismatch m
   LEFT JOIN audit.privilege_usage p
@@ -165,7 +165,7 @@ SELECT :'snapshot'::text, 'MEMBERSHIP',
        CASE WHEN would_break = 0
             THEN 'HR department is ' || department || '; no active privilege depends on ' || role_name
             ELSE 'HR department is ' || department || '; ' || would_break
-                 || ' active privileges depend on ' || role_name END,
+                 || ' privileges that may be in use depend on ' || role_name END,
        0,
        format('REVOKE %I FROM %I;', role_name, account),
        format('GRANT %I TO %I;',    role_name, account)
