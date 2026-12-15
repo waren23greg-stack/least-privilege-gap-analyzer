@@ -67,12 +67,12 @@ Working rules: one file per commit, review the diff before every push, lab datab
 
 ## Phase 8: Point it at a real database
 
-- [ ] 8a: no lab constants in the code
+- [x] 8a: no lab constants in the code
   - [x] sensitivity and department-role map come from `config/*.csv`
   - [x] the schema to analyse is a setting (config/settings.csv)
   - [x] the HR roster is loaded from a CSV (config/hr_roster.csv)
   - [x] grants are read from `pg_catalog` and nested roles are resolved
-  - [ ] grants-only mode works without a usage log
+  - [x] grants-only mode works without a usage log (scripts/run_grants_only.sh)
 - [ ] 8b: pgAudit log ingestion into `audit.usage_log`
 - [ ] 8c: run book and safety checklist (analysis on a schema-only copy, REVOKE scripts are only generated)
 - [ ] 8d: prove it on a second database
