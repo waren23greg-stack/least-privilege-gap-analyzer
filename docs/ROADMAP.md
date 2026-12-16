@@ -74,5 +74,7 @@ Working rules: one file per commit, review the diff before every push, lab datab
   - [x] grants are read from `pg_catalog` and nested roles are resolved
   - [x] grants-only mode works without a usage log (scripts/run_grants_only.sh)
 - [ ] 8b: pgAudit log ingestion into `audit.usage_log`
+  - [x] converter, loader and guide, tested on a real pgAudit log
+  - [ ] end-to-end proof: the lab log, as a pgAudit file, gives the same results as the simulated one
 - [ ] 8c: run book and safety checklist (analysis on a schema-only copy, REVOKE scripts are only generated)
 - [ ] 8d: prove it on a second database
