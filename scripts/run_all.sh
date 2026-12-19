@@ -36,6 +36,19 @@ run 00_load_config.sql
 run 01_setup_messy_db.sql
 run 02_collect_granted.sql -v snapshot=before
 run 03_load_usage_log.sql
+
+# USAGE_SOURCE=pgaudit: send the simulated log through the real ingestion path. It is written as a
+# pgAudit csvlog file, converted, loaded again, and checked event for event before the analysis.
+if [ "${USAGE_SOURCE:-simulated}" = "pgaudit" ]; then
+  PY=python
+  command -v python > /dev/null 2>&1 || PY=python3
+  run 13_lab_log_as_pgaudit.sql
+  step "scripts/pgaudit_to_csv.py"
+  "$PY" scripts/pgaudit_to_csv.py exports/lab_pgaudit.csv
+  run 03c_load_usage_csv.sql -v as_of=2026-11-12
+  step "14_roundtrip_check.sql"
+  psql -q -v ON_ERROR_STOP=1 -d "$DB" -f sql/14_roundtrip_check.sql
+fi
 run 04_gap_queries.sql -v snapshot=before
 run 05_risk_scoring.sql -v snapshot=before
 run 06_generate_revokes.sql -v snapshot=before
