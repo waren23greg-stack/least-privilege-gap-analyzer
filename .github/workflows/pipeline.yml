@@ -39,6 +39,9 @@ jobs:
       - name: Rebuild the lab, run the pipeline and the regression checks
         run: bash scripts/run_all.sh
 
+      - name: Round trip through the pgAudit ingestion path
+        run: USAGE_SOURCE=pgaudit bash scripts/run_all.sh
+
       - name: Keep the generated exports
         if: always()
         uses: actions/upload-artifact@v4
