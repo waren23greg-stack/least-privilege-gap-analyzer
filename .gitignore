@@ -2,3 +2,5 @@
 *.log
 ~$*.xlsx
 .DS_Store
+exports/lab_pgaudit.csv
+exports/usage_log_pgaudit.csv
