@@ -81,6 +81,16 @@ The same CSV exports feed `excel/privilege_gap_report.xlsx` (formula-driven, wit
 
 ![Forensics](docs/img/04-forensics.png)
 
+## Point it at your own database
+
+`scripts/analyze.sh` is the entry point for a database that is not the lab. It reads grants from the system catalogs, works with or without a usage log, asks you to confirm the database before it writes anything, and only generates REVOKE scripts, never runs them.
+
+```bash
+PGDATABASE=scratch bash scripts/analyze.sh
+```
+
+Fill in `config/*.csv` first, and analyse a scratch copy rather than production. The safety checklist, the steps and the known limits are in [docs/RUNBOOK.md](docs/RUNBOOK.md). Reading a real usage log is covered in [docs/PGAUDIT.md](docs/PGAUDIT.md).
+
 ## Repo layout
 
 ```
@@ -168,3 +178,6 @@ psql -U postgres -d privilege_audit -f sql/07_verify_after.sql
 | `11_checks.sql` | 19 regression checks on the known results of the lab | Done |
 | `scripts/run_all.sh` | One-command rebuild of the lab, plan, exports and checks | Done |
 | `.github/workflows/pipeline.yml` | Rebuilds the lab and runs the checks on every push | Done |
+| `scripts/analyze.sh` | Safe entry point for an existing database, with a run book | Done |
+| `scripts/run_grants_only.sh`, `12_grant_structure.sql` | Grants-only analysis and grant-structure report | Done |
+| `scripts/pgaudit_to_csv.py`, `03c_load_usage_csv.sql` | Read a real pgAudit log into the usage log | Done |
